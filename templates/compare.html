@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel border-0 mb-4 animate-fade-in">
+    <h2 class="fw-bold mb-1" style="font-family: var(--font-heading);"><i class="fas fa-scale-balanced text-primary me-2"></i>Acoustic Voice Comparison</h2>
+    <p class="text-secondary small mb-4">Select two previous recording sessions from the dropdowns below to compare vocal features, pitch changes, volume energy levels, and stress indicators.</p>
+
+    <!-- Selection Dropdowns Form -->
+    <form method="GET" action="{{ url_for('compare') }}" class="row g-3 align-items-end mb-4">
+        <div class="col-md-5">
+            <label for="rec1" class="form-label text-primary fw-semibold small">First Session (Baseline)</label>
+            <select class="form-input" id="rec1" name="rec1" required>
+                <option value="">Select baseline recording...</option>
+                {% for r in records %}
+                    <option value="{{ r.id }}" {% if rec1 and rec1.id == r.id %}selected{% endif %}>
+                        {{ r.date_time.strftime('%Y-%m-%d %H:%M') }} - {{ r.detected_emotion }} ({{ r.confidence_score }}%)
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label for="rec2" class="form-label text-primary fw-semibold small">Second Session (Comparison)</label>
+            <select class="form-input" id="rec2" name="rec2" required>
+                <option value="">Select target recording...</option>
+                {% for r in records %}
+                    <option value="{{ r.id }}" {% if rec2 and rec2.id == r.id %}selected{% endif %}>
+                        {{ r.date_time.strftime('%Y-%m-%d %H:%M') }} - {{ r.detected_emotion }} ({{ r.confidence_score }}%)
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn-premium w-100 rounded-pill py-2">
+                Compare <i class="fas fa-arrow-right-arrow-left ms-1"></i>
+            </button>
+        </div>
+    </form>
+
+    {% if not rec1 or not rec2 %}
+        <div class="text-center py-5">
+            <i class="fas fa-columns fs-1 text-muted mb-3"></i>
+            <p class="text-secondary small">Please select two recordings from the menus above to view the analysis.</p>
+        </div>
+    {% else %}
+        <!-- Side-by-side panels -->
+        <div class="row g-4 mb-4">
+            <!-- Record 1 Card -->
+            <div class="col-md-6">
+                <div class="p-3 bg-secondary rounded border border-soft text-center text-md-start">
+                    <span class="badge bg-primary px-3 rounded-pill mb-2" style="font-family: var(--font-heading);">Baseline Session 1</span>
+                    <h4 class="fw-bold my-2" style="font-family: var(--font-heading);">{{ rec1.detected_emotion }}</h4>
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2 mb-3">
+                        <span class="badge-emotion emotion-{{ rec1.detected_emotion|lower }}">{{ rec1.detected_emotion }} State</span>
+                        <span class="text-muted small">Confidence: {{ rec1.confidence_score }}%</span>
+                    </div>
+                    <div class="text-muted small mb-2"><i class="fas fa-calendar me-1"></i> Date: {{ rec1.date_time.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                    <div class="text-muted small mb-2"><i class="fas fa-clock me-1"></i> Duration: {{ '%.2f'|format(rec1.duration) }} seconds</div>
+                    <div class="text-muted small"><i class="fas fa-brain me-1"></i> Model: {{ rec1.model_used }}</div>
+                </div>
+            </div>
+
+            <!-- Record 2 Card -->
+            <div class="col-md-6">
+                <div class="p-3 bg-secondary rounded border border-soft text-center text-md-start">
+                    <span class="badge bg-accent px-3 rounded-pill mb-2" style="font-family: var(--font-heading);">Comparison Session 2</span>
+                    <h4 class="fw-bold my-2" style="font-family: var(--font-heading);">{{ rec2.detected_emotion }}</h4>
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2 mb-3">
+                        <span class="badge-emotion emotion-{{ rec2.detected_emotion|lower }}">{{ rec2.detected_emotion }} State</span>
+                        <span class="text-muted small">Confidence: {{ rec2.confidence_score }}%</span>
+                    </div>
+                    <div class="text-muted small mb-2"><i class="fas fa-calendar me-1"></i> Date: {{ rec2.date_time.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                    <div class="text-muted small mb-2"><i class="fas fa-clock me-1"></i> Duration: {{ '%.2f'|format(rec2.duration) }} seconds</div>
+                    <div class="text-muted small"><i class="fas fa-brain me-1"></i> Model: {{ rec2.model_used }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delta comparison matrix table -->
+        <h4 class="fw-bold mb-3 small text-primary" style="font-family: var(--font-heading);"><i class="fas fa-list-check me-2"></i>Acoustic Feature Shift Details</h4>
+        <div class="table-responsive">
+            <table class="table align-middle border-soft">
+                <thead class="table-light">
+                    <tr class="small text-secondary fw-bold">
+                        <th>Vocal Feature Descriptor</th>
+                        <th class="text-center">Session 1 Value</th>
+                        <th class="text-center">Session 2 Value</th>
+                        <th class="text-center">Absolute Delta</th>
+                        <th>Vocal Shift Interpretation</th>
+                    </tr>
+                </thead>
+                <tbody class="text-secondary small">
+                    <!-- Pitch Compare -->
+                    <tr>
+                        <td class="fw-semibold">Pitch (F0 Fundamental Frequency)</td>
+                        <td class="text-center">{{ '%.1f'|format(f1.pitch) }} Hz</td>
+                        <td class="text-center">{{ '%.1f'|format(f2.pitch) }} Hz</td>
+                        <td class="text-center fw-bold {% if (f2.pitch - f1.pitch) > 10 %}text-danger{% elif (f2.pitch - f1.pitch) < -10 %}text-primary{% endif %}">
+                            {{ '%+.1f'|format(f2.pitch - f1.pitch) }} Hz
+                        </td>
+                        <td>
+                            {% if (f2.pitch - f1.pitch) > 15 %}
+                                Pitch increased significantly, suggesting elevated excitement, urgency, stress, or nervous arousal.
+                            {% elif (f2.pitch - f1.pitch) < -15 %}
+                                Pitch decreased significantly, indicating emotional dejection, relaxation, fatigue, or lowered energy.
+                            {% else %}
+                                Pitch remained stable, indicating a consistent vocal register between the sessions.
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Volume Compare -->
+                    <tr>
+                        <td class="fw-semibold">RMS Energy (Speech Volume)</td>
+                        <td class="text-center">{{ '%.4f'|format(f1.rms) }}</td>
+                        <td class="text-center">{{ '%.4f'|format(f2.rms) }}</td>
+                        <td class="text-center fw-bold {% if (f2.rms - f1.rms) > 0.02 %}text-danger{% elif (f2.rms - f1.rms) < -0.02 %}text-primary{% endif %}">
+                            {{ '%+.4f'|format(f2.rms - f1.rms) }}
+                        </td>
+                        <td>
+                            {% if (f2.rms - f1.rms) > 0.02 %}
+                                Speaking energy increased, signifying louder projection, higher confidence, or intense frustration.
+                            {% elif (f2.rms - f1.rms) < -0.02 %}
+                                Speaking energy reduced, indicating softer speech, withdrawal, fatigue, or relaxation.
+                            {% else %}
+                                Volume levels stayed similar, implying a uniform loudness profile.
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Tempo Compare -->
+                    <tr>
+                        <td class="fw-semibold">Speaking Tempo (Pace)</td>
+                        <td class="text-center">{{ '%.1f'|format(f1.tempo) }} BPM</td>
+                        <td class="text-center">{{ '%.1f'|format(f2.tempo) }} BPM</td>
+                        <td class="text-center fw-bold {% if (f2.tempo - f1.tempo) > 10 %}text-danger{% elif (f2.tempo - f1.tempo) < -10 %}text-primary{% endif %}">
+                            {{ '%+.1f'|format(f2.tempo - f1.tempo) }} BPM
+                        </td>
+                        <td>
+                            {% if (f2.tempo - f1.tempo) > 10 %}
+                                Pace accelerated, matching behaviors of stress, panic, high cognitive load, or excitement.
+                            {% elif (f2.tempo - f1.tempo) < -10 %}
+                                Pace slowed down, which correlates with calm focus, deep contemplation, exhaustion, or sadness.
+                            {% else %}
+                                Pacing is consistent, indicating a stable, controlled speaking cadence.
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- ZCR Compare -->
+                    <tr>
+                        <td class="fw-semibold">Zero Crossing Rate (Friction)</td>
+                        <td class="text-center">{{ '%.4f'|format(f1.zcr) }}</td>
+                        <td class="text-center">{{ '%.4f'|format(f2.zcr) }}</td>
+                        <td class="text-center fw-bold">
+                            {{ '%+.4f'|format(f2.zcr - f1.zcr) }}
+                        </td>
+                        <td>
+                            {% if (f2.zcr - f1.zcr) > 0.02 %}
+                                Higher zero-crossing indicates increased vocal fricatives/breathiness, suggestive of strain or stress.
+                            {% elif (f2.zcr - f1.zcr) < -0.02 %}
+                                Lower zero-crossing indicates a cleaner, more voiced sound profile.
+                            {% else %}
+                                Standard background sibilance remains steady.
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Harmonic Ratio Compare -->
+                    <tr>
+                        <td class="fw-semibold">Harmonic Ratio (Resonance Purity)</td>
+                        <td class="text-center">{{ '%.3f'|format(f1.harmonic_ratio) }}</td>
+                        <td class="text-center">{{ '%.3f'|format(f2.harmonic_ratio) }}</td>
+                        <td class="text-center fw-bold {% if (f2.harmonic_ratio - f1.harmonic_ratio) > 0.05 %}text-success{% elif (f2.harmonic_ratio - f1.harmonic_ratio) < -0.05 %}text-danger{% endif %}">
+                            {{ '%+.3f'|format(f2.harmonic_ratio - f1.harmonic_ratio) }}
+                        </td>
+                        <td>
+                            {% if (f2.harmonic_ratio - f1.harmonic_ratio) > 0.05 %}
+                                Purity increased, marking cleaner vocal fold vibration and higher composure/confidence.
+                            {% elif (f2.harmonic_ratio - f1.harmonic_ratio) < -0.05 %}
+                                Purity decreased, matching signs of vocal fry, raspy stress, anger, or hoarseness.
+                            {% else %}
+                                Harmonic stability is unchanged.
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row align-items-center min-vh-75 animate-fade-in my-5">
+    <div class="col-lg-6 mb-5 mb-lg-0">
+        <h1 class="display-4 fw-bold mb-3" style="font-family: var(--font-heading); color: var(--text-primary); line-height: 1.2;">
+            Understand Your Voice. <br>
+            <span style="background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Track Emotional Wellness.</span>
+        </h1>
+        <p class="lead text-secondary mb-4" style="font-size: 1.15rem; line-height: 1.6;">
+            A production-ready Speech Emotion Recognition platform running <strong>100% offline</strong>. 
+            Record your voice or upload audio files to extract acoustic features, predict emotions using neural classifiers, 
+            receive explainable AI reports, and converse with a local RAG-powered chatbot.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard') }}" class="btn-premium rounded-pill px-5 py-3 fs-5">
+                    <i class="fas fa-gauge me-2"></i> Go to Dashboard
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn-premium rounded-pill px-5 py-3 fs-5">
+                    Get Started <i class="fas fa-arrow-right ms-2"></i>
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-secondary rounded-pill px-5 py-3 fs-5" style="border-color: var(--border-soft); font-family: var(--font-heading);">
+                    Create Account
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="glass-panel text-center p-5 border-0 shadow-lg animate-pulse" style="position: relative; overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,0.8) 0%, rgba(241,245,249,0.8) 100%); border-radius: var(--radius-lg);">
+            <!-- Decorative circle -->
+            <div class="position-absolute" style="width: 250px; height: 250px; background: rgba(99,102,241,0.06); border-radius: 50%; top: -60px; right: -60px; z-index: 0;"></div>
+            
+            <div class="position-relative z-1">
+                <div class="d-inline-flex align-items-center justify-content-center bg-white rounded-circle shadow-md mb-4" style="width: 80px; height: 80px;">
+                    <i class="fas fa-microphone-lines text-primary fs-1"></i>
+                </div>
+                <h3 class="mb-3" style="font-family: var(--font-heading);">Acoustic Tracking Engine</h3>
+                <p class="text-secondary small mb-4 mx-auto" style="max-width: 360px;">
+                    Analyzes Pitch (F0), Tempo (BPM), Mel-Frequency Cepstral Coefficients (MFCCs), and 11 other physical features to diagnose vocal state traits in real-time.
+                </p>
+                <div class="d-flex justify-content-center gap-2 mb-2">
+                    <span class="badge-emotion emotion-calm">Calm</span>
+                    <span class="badge-emotion emotion-happy">Happy</span>
+                    <span class="badge-emotion emotion-confident">Confident</span>
+                    <span class="badge-emotion emotion-neutral">Neutral</span>
+                </div>
+                <div class="text-muted small"><i class="fas fa-shield-halved me-1"></i> No data leaves your machine.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section Grid -->
+<div class="my-5 py-4">
+    <div class="text-center mb-5">
+        <h2 style="font-family: var(--font-heading);">Standard Modules and Features</h2>
+        <p class="text-secondary">Fully implemented offline micro-architecture</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="glass-panel border-0 h-100">
+                <i class="fas fa-wand-magic-sparkles text-primary fs-3 mb-3"></i>
+                <h4 style="font-family: var(--font-heading);">Acoustic Feature Extraction</h4>
+                <p class="text-secondary small">Extracts 14 specialized acoustic features (MFCC, Mel Spectrogram, Formants, Chroma, Pitch, Tempo, Tonnetz) automatically via Librosa.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-panel border-0 h-100">
+                <i class="fas fa-brain text-accent fs-3 mb-3"></i>
+                <h4 style="font-family: var(--font-heading);">5 Local Machine Classifiers</h4>
+                <p class="text-secondary small">Switch between Random Forest, Support Vector Machines (SVM), Deep Neural Networks (MLP), PyTorch CNN+LSTM, and self-attention Transformers.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-panel border-0 h-100">
+                <i class="fas fa-diagram-project text-info fs-3 mb-3"></i>
+                <h4 style="font-family: var(--font-heading);">Explainable AI (XAI)</h4>
+                <p class="text-secondary small">Explains prediction reasons based on feature variance contributions (SHAP-style deltas) plotted against normal speech baselines.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mt-4">
+            <div class="glass-panel border-0 h-100">
+                <i class="fas fa-database text-warning fs-3 mb-3"></i>
+                <h4 style="font-family: var(--font-heading);">Offline RAG Vector DB</h4>
+                <p class="text-secondary small">NumPy vector search queries an internal wellness knowledge library about communication, relationships, public speaking, and self-development.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mt-4">
+            <div class="glass-panel border-0 h-100">
+                <i class="fas fa-user-doctor text-danger fs-3 mb-3"></i>
+                <h4 style="font-family: var(--font-heading);">Vocal Wellness AI Coach</h4>
+                <p class="text-secondary small">Receives daily challenge exercises, breathing workouts, and voice projection tips designed dynamically from your detected emotion profile.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mt-4">
+            <div class="glass-panel border-0 h-100">
+                <i class="fas fa-shield-halved text-success fs-3 mb-3"></i>
+                <h4 style="font-family: var(--font-heading);">Admin Dataset & Logs</h4>
+                <p class="text-secondary small">Admin panel monitors storage size, backups databases, uploads text documents for RAG indexing, and reviews login locks/security logs.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

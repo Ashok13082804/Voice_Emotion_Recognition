@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Main interactive section -->
+    <div class="col-lg-7">
+        <!-- Voice Input Panel -->
+        <div class="glass-panel border-0 h-100">
+            <h2 class="fw-bold mb-3" style="font-family: var(--font-heading);"><i class="fas fa-microphone-lines text-primary me-2"></i>Voice Emotion Capture</h2>
+            <p class="text-secondary small mb-4">Select an offline classification model, then either record live speech or upload an audio file to analyze vocal traits.</p>
+            
+            <form id="record-form-wrapper" action="{{ url_for('analyze') }}" method="POST" enctype="multipart/form-data">
+                <!-- Model switching -->
+                <div class="mb-4">
+                    <label for="model_select" class="form-label text-primary fw-semibold small"><i class="fas fa-brain me-1 text-primary"></i> Selected Emotion Classification Model</label>
+                    <select class="form-input" id="model_select" name="model_select">
+                        <option value="Random Forest">Random Forest (Stable & Fast)</option>
+                        <option value="SVM">Support Vector Machine (High Accuracy on Small Datasets)</option>
+                        <option value="Deep Neural Network (MLP)">Deep Neural Network (Multi-Layer Perceptron)</option>
+                        <option value="CNN + LSTM Hybrid">PyTorch CNN + LSTM Hybrid Network</option>
+                        <option value="Transformer Speech Encoder">PyTorch Self-Attention Transformer Classifier</option>
+                    </select>
+                </div>
+
+                <!-- Input Methods Tabs -->
+                <ul class="nav nav-tabs border-soft mb-4" id="inputTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-semibold small text-secondary border-0" id="mic-tab" data-bs-toggle="tab" data-bs-target="#micContent" type="button" role="tab"><i class="fas fa-microphone me-1"></i> Live Microphone</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-semibold small text-secondary border-0" id="upload-tab" data-bs-toggle="tab" data-bs-target="#uploadContent" type="button" role="tab"><i class="fas fa-file-arrow-up me-1"></i> Upload Audio File</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="inputTabsContent">
+                    <!-- Mic Content -->
+                    <div class="tab-pane fade show active" id="micContent" role="tabpanel">
+                        <div class="mb-4">
+                            <!-- Visualizer canvas -->
+                            <canvas id="visualizer" class="visualizer-canvas mb-3"></canvas>
+                            
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div id="record-status" class="text-secondary small fw-semibold">Ready to record. Click button to start.</div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" id="start-btn" class="btn btn-premium rounded-circle p-3" style="width: 52px; height: 52px;" title="Start Recording">
+                                        <i class="fas fa-microphone fs-5"></i>
+                                    </button>
+                                    <button type="button" id="stop-btn" class="btn btn-danger d-none rounded-circle p-3" style="width: 52px; height: 52px;" title="Stop Recording">
+                                        <i class="fas fa-stop fs-5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mic preview player -->
+                        <div id="audio-preview-container" class="mb-4 d-none p-3 bg-secondary rounded border-soft border animate-fade-in">
+                            <label class="form-label text-primary fw-semibold small"><i class="fas fa-play me-1 text-primary"></i> Audio Preview</label>
+                            <audio id="audio-preview" controls class="w-100"></audio>
+                        </div>
+
+                        <!-- Hidden File input that is populated by JavaScript when recording finishes -->
+                        <input type="file" id="record-blob" name="audio" class="d-none">
+                    </div>
+
+                    <style>
+                        .drag-drop-zone {
+                            border-style: dashed !important;
+                            cursor: pointer;
+                            transition: var(--transition);
+                        }
+                        .drag-drop-zone.drag-drop-active {
+                            border-color: var(--primary) !important;
+                            background-color: rgba(99, 102, 241, 0.08) !important;
+                            transform: translateY(-2px);
+                        }
+                    </style>
+                    <!-- Upload Content -->
+                    <div class="tab-pane fade" id="uploadContent" role="tabpanel">
+                        <div class="mb-4">
+                            <label class="form-label text-primary fw-semibold small">Supported formats: WAV, MP3, OGG, FLAC, M4A, MP4 (Max 15MB)</label>
+                            <div id="drop-zone" class="p-4 bg-secondary rounded border-soft border text-center drag-drop-zone">
+                                <i class="fas fa-cloud-arrow-up fs-2 text-muted mb-2"></i>
+                                <input type="file" class="form-control d-none" id="audio-upload" name="audio_file" accept=".wav,.mp3,.ogg,.flac,.m4a,.mp4">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-4" onclick="document.getElementById('audio-upload').click();">Select File</button>
+                                <div class="text-muted small mt-2">or drag and drop file here</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shared file details / metadata panel -->
+                <div id="meta-container" class="mb-4 d-none p-3 bg-secondary rounded border-soft border animate-fade-in">
+                    <h5 class="fw-bold mb-2 small text-primary"><i class="fas fa-circle-info me-1"></i> Audio File Details</h5>
+                    <div class="row g-2 text-secondary small">
+                        <div class="col-6"><strong>Format:</strong> <span id="meta-format">N/A</span></div>
+                        <div class="col-6"><strong>File Size:</strong> <span id="meta-size">N/A</span></div>
+                        <div class="col-12"><strong>Estimated Duration:</strong> <span id="meta-duration">N/A</span></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="user_note" class="form-label text-primary fw-semibold small"><i class="fas fa-pen-clip me-1 text-primary"></i> Session Note (Optional)</label>
+                    <textarea class="form-input" id="user_note" name="note" rows="2" placeholder="How were you feeling when you spoke? e.g., Tired before a presentation, relaxed at night..."></textarea>
+                </div>
+
+                <div id="record-form" class="d-none">
+                    <button type="submit" class="btn-premium w-100 rounded-pill py-3">
+                        Analyze Voice Emotion <i class="fas fa-wand-magic-sparkles ms-1"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quick statistics panel -->
+    <div class="col-lg-5">
+        <div class="glass-panel border-0 h-100">
+            <h3 class="fw-bold mb-3" style="font-family: var(--font-heading);"><i class="fas fa-heart-pulse text-primary me-2"></i>Vocal Insights</h3>
+            <p class="text-secondary small mb-4">Historical emotional patterns calculated from your last few recording sessions.</p>
+            
+            {% if total_sessions == 0 %}
+                <div class="text-center py-5">
+                    <i class="fas fa-chart-line fs-1 text-muted mb-3"></i>
+                    <p class="text-secondary small">No records found. Perform your first analysis to unlock metrics charts!</p>
+                </div>
+            {% else %}
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small fw-semibold">Mood Stability Index</span>
+                        <span class="text-primary fw-bold">{{ mood_stability }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ mood_stability }}%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small fw-semibold">Stress Arousal Level</span>
+                        <span class="text-danger fw-bold">{{ avg_stress }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-danger" role="progressbar" style="width: {{ avg_stress }}%"></div>
+                    </div>
+                </div>
+
+                <hr class="border-soft my-4">
+
+                <h5 class="fw-bold mb-3 small text-primary"><i class="fas fa-clock-rotate-left me-1"></i> Recent Recording History</h5>
+                <div class="list-group list-group-flush border-0">
+                    {% for h in recent_history %}
+                        <div class="list-group-item bg-transparent border-soft px-0 py-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge-emotion emotion-{{ h.detected_emotion|lower }} mb-1">{{ h.detected_emotion }}</span>
+                                <div class="text-muted small">{{ h.date_time.strftime('%b %d, %H:%M') }} | {{ h.model_used }}</div>
+                            </div>
+                            <div class="text-end">
+                                <span class="fw-bold text-primary">{{ h.confidence_score }}%</span>
+                                <div class="text-muted small">{{ '%.2f'|format(h.duration) }}s</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('history') }}" class="text-decoration-none small text-primary">View Full History <i class="fas fa-chevron-right ms-1"></i></a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript to coordinate drag/drop uploads toggle submits -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const audioUpload = document.getElementById('audio-upload');
+        const recordForm = document.getElementById('record-form');
+        const metaContainer = document.getElementById('meta-container');
+        const dropZone = document.getElementById('drop-zone');
+        const micTab = document.getElementById('mic-tab');
+        const uploadTab = document.getElementById('upload-tab');
+        const recordBlob = document.getElementById('record-blob');
+        const audioPreview = document.getElementById('audio-preview');
+        const previewContainer = document.getElementById('audio-preview-container');
+
+        // Clear files and toggle visibility when tab changes
+        if (micTab && uploadTab) {
+            micTab.addEventListener('shown.bs.tab', () => {
+                // Switched to Live Microphone tab - clear manual upload
+                if (audioUpload) audioUpload.value = '';
+                
+                // Show record form if recording exists, otherwise hide
+                if (recordBlob && recordBlob.files.length > 0) {
+                    recordForm.classList.remove('d-none');
+                    if (typeof displayAudioMetadata === 'function') {
+                        displayAudioMetadata(recordBlob.files[0]);
+                    }
+                } else {
+                    recordForm.classList.add('d-none');
+                    if (metaContainer) metaContainer.classList.add('d-none');
+                }
+            });
+
+            uploadTab.addEventListener('shown.bs.tab', () => {
+                // Switched to Upload Audio File tab - clear recording blob & preview
+                if (recordBlob) recordBlob.value = '';
+                if (audioPreview) audioPreview.src = '';
+                if (previewContainer) previewContainer.classList.add('d-none');
+                
+                // Show record form if uploaded file exists, otherwise hide
+                if (audioUpload && audioUpload.files.length > 0) {
+                    recordForm.classList.remove('d-none');
+                    if (typeof displayAudioMetadata === 'function') {
+                        displayAudioMetadata(audioUpload.files[0]);
+                    }
+                } else {
+                    recordForm.classList.add('d-none');
+                    if (metaContainer) metaContainer.classList.add('d-none');
+                }
+            });
+        }
+        
+        // Show details and activate Analyze button on change
+        if (audioUpload) {
+            audioUpload.addEventListener('change', () => {
+                if (audioUpload.files.length > 0) {
+                    recordForm.classList.remove('d-none');
+                } else {
+                    recordForm.classList.add('d-none');
+                    if (metaContainer) metaContainer.classList.add('d-none');
+                }
+            });
+        }
+
+        // Drag and Drop Zone Interaction
+        if (dropZone && audioUpload) {
+            // Drag hover highlights
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drag-drop-active');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drag-drop-active');
+                }, false);
+            });
+
+            // Handle dropped file
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    audioUpload.files = files;
+                    audioUpload.dispatchEvent(new Event('change'));
+                }
+            }, false);
+
+            // Clicking drop-zone triggers file dialog, unless clicking the button directly
+            dropZone.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'BUTTON') {
+                    audioUpload.click();
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

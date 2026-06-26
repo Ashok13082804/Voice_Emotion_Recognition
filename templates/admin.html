@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel border-0 mb-4 animate-fade-in">
+    <h2 class="fw-bold mb-1" style="font-family: var(--font-heading);"><i class="fas fa-user-shield text-danger me-2"></i>Administrator Console</h2>
+    <p class="text-secondary small mb-4">Monitor database storage, backup files, manage registered user roles, inspect security logs, and index custom documentation into the vector database.</p>
+
+    <!-- Admin Tabs -->
+    <ul class="nav nav-tabs border-soft mb-4" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-semibold small text-secondary border-0" id="users-tab" data-bs-toggle="tab" data-bs-target="#usersContent" type="button" role="tab"><i class="fas fa-users me-1"></i> User Management</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold small text-secondary border-0" id="rag-tab" data-bs-toggle="tab" data-bs-target="#ragContent" type="button" role="tab"><i class="fas fa-database me-1"></i> RAG Knowledge Manager</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold small text-secondary border-0" id="db-tab" data-bs-toggle="tab" data-bs-target="#dbContent" type="button" role="tab"><i class="fas fa-server me-1"></i> Database & Backups</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold small text-secondary border-0" id="benchmark-tab" data-bs-toggle="tab" data-bs-target="#benchmarkContent" type="button" role="tab"><i class="fas fa-chart-line me-1"></i> Model Benchmarks</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="adminTabsContent">
+        <!-- 1. USER MANAGEMENT -->
+        <div class="tab-pane fade show active" id="usersContent" role="tabpanel">
+            <h5 class="fw-bold mb-3 small text-primary"><i class="fas fa-users-gear me-1"></i> Registered User Directory</h5>
+            <div class="table-responsive">
+                <table class="table align-middle border-soft">
+                    <thead class="table-light">
+                        <tr class="small text-secondary fw-bold">
+                            <th>Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Demographics</th>
+                            <th>Failed Logins / Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-secondary small">
+                        {% for u in users %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if u.profile_image %}
+                                            <img src="{{ url_for('static', filename='uploads/' + u.profile_image) }}" class="rounded-circle" style="width:28px; height:28px; object-fit:cover;">
+                                        {% else %}
+                                            <i class="fas fa-user-circle fs-5 text-muted"></i>
+                                        {% endif %}
+                                        <span class="fw-semibold text-primary">{{ u.name }}</span>
+                                    </div>
+                                </td>
+                                <td>{{ u.username }}</td>
+                                <td>{{ u.email }}</td>
+                                <td>
+                                    <span class="badge {% if u.role == 'Admin' %}bg-danger{% else %}bg-secondary{% endif %} rounded-pill px-2.5">
+                                        {{ u.role }}
+                                    </span>
+                                </td>
+                                <td>{{ u.age or 'N/A' }} yrs | {{ u.gender or 'N/A' }} | {{ u.country or 'N/A' }}</td>
+                                <td>
+                                    {% if u.locked_until and u.locked_until > now %}
+                                        <span class="text-danger fw-bold"><i class="fas fa-user-lock"></i> Locked</span>
+                                    {% else %}
+                                        <span class="text-success"><i class="fas fa-circle-check"></i> Active</span> ({{ u.failed_attempts }} failed)
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-1">
+                                        {% if u.id != current_user.id %}
+                                            <form action="{{ url_for('admin_delete_user', user_id=u.id) }}" method="POST" onsubmit="return confirm('WARNING: Are you sure you want to permanently delete this user account and all their records? This cannot be undone.');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill p-1 px-2" title="Delete Account">
+                                                    <i class="fas fa-trash-can"></i>
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <span class="text-muted small italic">Logged In</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. RAG KNOWLEDGE MANAGER -->
+        <div class="tab-pane fade" id="ragContent" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="p-3 bg-secondary rounded border border-soft">
+                        <h5 class="fw-bold mb-3 small text-primary"><i class="fas fa-file-invoice me-1"></i> Index New RAG Document</h5>
+                        <form action="{{ url_for('admin_upload_rag') }}" method="POST">
+                            <div class="mb-3">
+                                <label for="rag_title" class="form-label small text-primary fw-semibold">Document Title</label>
+                                <input type="text" class="form-input" id="rag_title" name="title" required placeholder="e.g. Cognitive Reframing for Anxiety">
+                            </div>
+                            <div class="mb-3">
+                                <label for="rag_category" class="form-label small text-primary fw-semibold">Category Type</label>
+                                <select class="form-input" id="rag_category" name="category" required>
+                                    <option value="Emotion Psychology">Emotion Psychology</option>
+                                    <option value="Mental Wellness">Mental Wellness</option>
+                                    <option value="Speech Emotion Research">Speech Emotion Research</option>
+                                    <option value="Communication Tips">Communication Tips</option>
+                                    <option value="Stress Management">Stress Management</option>
+                                    <option value="Confidence Building">Confidence Building</option>
+                                    <option value="Behavioral Science">Behavioral Science</option>
+                                    <option value="Public Speaking">Public Speaking</option>
+                                    <option value="Relationships">Relationships</option>
+                                    <option value="Workplace Communication">Workplace Communication</option>
+                                    <option value="Motivation">Motivation</option>
+                                    <option value="Self Improvement">Self Improvement</option>
+                                    <option value="Speech Therapy">Speech Therapy</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="rag_text" class="form-label small text-primary fw-semibold">Article Content (Markdown text)</label>
+                                <textarea class="form-input" id="rag_text" name="content" rows="6" required placeholder="Paste clinical context, wellness advice, or communication tips here..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-premium w-100 rounded-pill py-2">
+                                <i class="fas fa-plus me-1"></i> Index & Generate Embeddings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <h5 class="fw-bold mb-3 small text-primary"><i class="fas fa-folder-tree me-1"></i> Indexed Document Index</h5>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table align-middle border-soft">
+                            <thead class="table-light">
+                                <tr class="small text-secondary fw-bold">
+                                    <th>Category</th>
+                                    <th>Document Title</th>
+                                    <th>Content Preview</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-secondary small">
+                                {% for d in rag_docs %}
+                                    <tr>
+                                        <td><span class="badge bg-light text-dark rounded-pill px-2.5">{{ d.category }}</span></td>
+                                        <td class="fw-semibold">{{ d.title }}</td>
+                                        <td class="text-truncate" style="max-width: 200px;">{{ d.content }}</td>
+                                        <td>
+                                            <form action="{{ url_for('admin_delete_rag', doc_id=d.id) }}" method="POST" onsubmit="return confirm('Delete document index?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Delete">
+                                                    <i class="fas fa-trash-can"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. DATABASE & BACKUPS -->
+        <div class="tab-pane fade" id="dbContent" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="p-3 bg-secondary rounded border border-soft text-center text-md-start mb-4">
+                        <h5 class="fw-bold mb-3 small text-primary"><i class="fas fa-hard-drive me-1"></i> Local DB Environment Metadata</h5>
+                        <div class="d-flex flex-column gap-2 text-secondary small">
+                            <div><strong>Database Type:</strong> SQLite (File-Based Offline)</div>
+                            <div><strong>Database File:</strong> instance/database.db</div>
+                            <div><strong>Storage Size:</strong> {{ db_size_mb }} MB</div>
+                            <div><strong>Total Uploaded Recordings:</strong> {{ total_recordings }} files</div>
+                            <div><strong>Database Backup Directory:</strong> instance/backups/</div>
+                        </div>
+                        <div class="mt-4 d-flex flex-wrap gap-2">
+                            <a href="{{ url_for('admin_backup_db') }}" class="btn btn-sm btn-premium rounded-pill px-3">
+                                <i class="fas fa-copy"></i> Backup Database
+                            </a>
+                            <a href="{{ url_for('admin_restore_db') }}" class="btn btn-sm btn-accent rounded-pill px-3" onclick="return confirm('Are you sure you want to restore the latest database backup? This will overwrite recent sessions.');">
+                                <i class="fas fa-clock-rotate-left"></i> Restore Latest Backup
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <h5 class="fw-bold mb-3 small text-primary"><i class="fas fa-shield-halved me-1"></i> Security Login Auditing</h5>
+                    <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                        <table class="table align-middle border-soft">
+                            <thead class="table-light">
+                                <tr class="small text-secondary fw-bold">
+                                    <th>Username Attempt</th>
+                                    <th>IP Address</th>
+                                    <th>Status</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-secondary small">
+                                {% for log in login_logs %}
+                                    <tr class="{% if log.status == 'Failed' %}table-danger-light{% endif %}">
+                                        <td>{{ log.username_attempted }}</td>
+                                        <td>{{ log.ip_address or 'Local Loopback' }}</td>
+                                        <td>
+                                            <span class="badge {% if log.status == 'Success' %}bg-success{% else %}bg-danger{% endif %}">
+                                                {{ log.status }}
+                                            </span>
+                                        </td>
+                                        <td style="font-size:0.8rem;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. MODEL BENCHMARKS -->
+        <div class="tab-pane fade" id="benchmarkContent" role="tabpanel">
+            <h5 class="fw-bold mb-3 small text-primary"><i class="fas fa-chart-simple me-1"></i> Classifier Benchmarks (Weighted Test Metrics)</h5>
+            <div class="row g-4">
+                {% for model_name, m in benchmarks.items() %}
+                    <div class="col-md-6">
+                        <div class="p-3 bg-secondary rounded border border-soft mb-3">
+                            <h6 class="fw-bold text-primary mb-3">{{ model_name }}</h6>
+                            <div class="row g-2 text-secondary small text-center">
+                                <div class="col-4 border-end border-soft">
+                                    <div class="fw-bold text-primary" style="font-size: 1.2rem;">{{ '%.1f'|format(m.accuracy * 100) }}%</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">Accuracy</div>
+                                </div>
+                                <div class="col-4 border-end border-soft">
+                                    <div class="fw-bold text-success" style="font-size: 1.2rem;">{{ '%.1f'|format(m.precision * 100) }}%</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">Precision</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="fw-bold text-info" style="font-size: 1.2rem;">{{ '%.1f'|format(m.f1 * 100) }}%</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">F1 Score</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

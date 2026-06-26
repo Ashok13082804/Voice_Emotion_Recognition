@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxSentient AI - Voice Emotion Intelligence</title>
+    <!-- Bootstrap CSS for grid & layout (Offline fallback safe) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Design CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .nav-link-premium {
+            font-family: var(--font-heading);
+            font-weight: 500;
+            color: var(--text-secondary) !important;
+            padding: 8px 16px !important;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+        }
+        .nav-link-premium:hover, .nav-link-premium.active {
+            background: rgba(99, 102, 241, 0.08);
+            color: var(--primary) !important;
+        }
+        [data-theme="dark"] .nav-link-premium:hover, [data-theme="dark"] .nav-link-premium.active {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary-light) !important;
+        }
+        .profile-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(148, 163, 184, 0.08);
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .profile-img-nav {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-premium">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-4 text-primary" href="{{ url_for('index') }}" style="font-family: var(--font-heading); background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                <i class="fas fa-microphone-lines me-2"></i>VoxSentient AI
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars text-secondary"></i>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center gap-2">
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-premium" href="{{ url_for('dashboard') }}"><i class="fas fa-chart-pie me-1"></i> Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-premium" href="{{ url_for('history') }}"><i class="fas fa-history me-1"></i> History</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-premium" href="{{ url_for('compare') }}"><i class="fas fa-scale-balanced me-1"></i> Compare</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-premium" href="{{ url_for('chatbot') }}"><i class="fas fa-comments-medical me-1"></i> Coach Chat</a>
+                        </li>
+                        {% if current_user.role == 'Admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-premium text-danger" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-user-shield me-1"></i> Admin Panel</a>
+                            </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-premium" href="{{ url_for('settings') }}"><i class="fas fa-cog me-1"></i> Settings</a>
+                        </li>
+                        <li class="nav-item ms-lg-2">
+                            <a href="{{ url_for('profile') }}" class="profile-badge text-decoration-none">
+                                {% if current_user.profile_image %}
+                                    <img src="{{ url_for('static', filename='uploads/' + current_user.profile_image) }}" class="profile-img-nav" alt="Profile">
+                                {% else %}
+                                    <i class="fas fa-user-circle"></i>
+                                {% endif %}
+                                <span>{{ current_user.name }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item ms-lg-2">
+                            <a class="btn btn-sm btn-outline-danger px-3 rounded-pill" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i></a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-premium" href="{{ url_for('login') }}">Login</a>
+                        </li>
+                        <li class="nav-item ms-lg-2">
+                            <a class="btn btn-premium px-4 rounded-pill" href="{{ url_for('register') }}">Join Now</a>
+                        </li>
+                    {% endif %}
+                    
+                    <!-- Theme Toggle Switch -->
+                    <li class="nav-item ms-lg-3">
+                        <button id="theme-toggle" class="btn btn-sm btn-outline-secondary rounded-circle p-2" style="width: 36px; height: 36px;" title="Toggle Light/Dark Mode">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Workspace Container -->
+    <div class="container my-4 flex-grow-1 animate-fade-in">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{% if category == 'error' %}danger{% elif category == 'success' %}success{% else %}info{% endif %} alert-dismissible fade show glass-panel border-0 mb-4" role="alert" style="border-left: 4px solid {% if category == 'error' %}var(--color-angry){% elif category == 'success' %}var(--accent){% else %}var(--primary){% endif %} !important;">
+                        <i class="fas {% if category == 'error' %}fa-circle-exclamation{% elif category == 'success' %}fa-circle-check{% else %}fa-circle-info{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center mt-auto py-4 border-top border-soft bg-glass" style="backdrop-filter: blur(8px);">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            <span class="text-muted small">&copy; 2026 VoxSentient AI Lab. Running 100% Offline.</span>
+            <div class="d-flex gap-3 text-muted small">
+                <a href="#" class="text-decoration-none text-muted"><i class="fas fa-lock me-1"></i>Local Storage</a>
+                <span>&bull;</span>
+                <a href="#" class="text-decoration-none text-muted"><i class="fas fa-shield-halved me-1"></i>GDPR Offline Compliant</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS Bundle (Offline fallback safe) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom Page Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

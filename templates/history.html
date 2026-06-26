@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel border-0 mb-4 animate-fade-in">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="font-family: var(--font-heading);"><i class="fas fa-history text-primary me-2"></i>Acoustic Session Logs</h2>
+            <p class="text-secondary small mb-0">Browse, search, filter, and export your offline recording history.</p>
+        </div>
+        
+        <!-- Export Actions -->
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('export_history', format='csv') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="fas fa-file-csv me-1"></i> Export CSV
+            </a>
+            <a href="{{ url_for('export_history', format='excel') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="fas fa-file-excel me-1"></i> Export Excel
+            </a>
+            <a href="{{ url_for('export_history', format='pdf') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="fas fa-file-pdf me-1"></i> Export Report
+            </a>
+        </div>
+    </div>
+
+    <!-- Search & Filter Controls Form -->
+    <form method="GET" action="{{ url_for('history') }}" class="row g-3 mb-4">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-transparent border-end-0 border-soft"><i class="fas fa-magnifying-glass text-muted"></i></span>
+                <input type="text" class="form-control form-input border-start-0 ps-0" name="search" value="{{ search_query }}" placeholder="Search by note, transcription, or emotion...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select class="form-input" name="emotion">
+                <option value="">Filter by Emotion...</option>
+                {% for emo in emotions_list %}
+                    <option value="{{ emo }}" {% if filter_emotion == emo %}selected{% endif %}>{{ emo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-input" name="model">
+                <option value="">Filter by Model...</option>
+                <option value="Random Forest" {% if filter_model == 'Random Forest' %}selected{% endif %}>Random Forest</option>
+                <option value="SVM" {% if filter_model == 'SVM' %}selected{% endif %}>SVM</option>
+                <option value="Deep Neural Network (MLP)" {% if filter_model == 'Deep Neural Network (MLP)' %}selected{% endif %}>Deep Neural Network</option>
+                <option value="CNN + LSTM Hybrid" {% if filter_model == 'CNN + LSTM Hybrid' %}selected{% endif %}>CNN + LSTM</option>
+                <option value="Transformer Speech Encoder" {% if filter_model == 'Transformer Speech Encoder' %}selected{% endif %}>Transformer</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn-premium w-100 rounded-pill p-2" title="Apply Filters">
+                <i class="fas fa-filter"></i>
+            </button>
+        </div>
+    </form>
+
+    <!-- Table of history -->
+    {% if history.total == 0 %}
+        <div class="text-center py-5">
+            <i class="fas fa-folder-open fs-1 text-muted mb-3"></i>
+            <p class="text-secondary small">No records match your filter criteria or history is currently empty.</p>
+        </div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border-soft" style="border-radius: var(--radius-sm); overflow: hidden;">
+                <thead class="table-light">
+                    <tr class="text-secondary small fw-bold">
+                        <th>Session Date & Time</th>
+                        <th>Emotion State</th>
+                        <th>Confidence</th>
+                        <th>Duration</th>
+                        <th>Acoustics (Pitch/Tempo)</th>
+                        <th>Notes snippet</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history.items %}
+                        <tr class="text-secondary">
+                            <td class="small fw-semibold">{{ item.date_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td>
+                                <span class="badge-emotion emotion-{{ item.detected_emotion|lower }}">{{ item.detected_emotion }}</span>
+                            </td>
+                            <td class="fw-bold text-primary">{{ item.confidence_score }}%</td>
+                            <td class="small">{{ '%.2f'|format(item.duration) }}s</td>
+                            <td class="small">
+                                {% set feat = item.features_json|safe|default('{}') %}
+                                <div class="text-muted" style="font-size: 0.8rem;">
+                                    <i class="fas fa-arrows-up-down me-1"></i> Pitch: {{ item.pitch_val|default('140') }} Hz <br>
+                                    <i class="fas fa-drum me-1"></i> Tempo: {{ item.tempo_val|default('100') }} BPM
+                                </div>
+                            </td>
+                            <td class="small text-truncate" style="max-width: 180px;">
+                                {% if item.note %}
+                                    <i class="fas fa-clipboard-check text-success me-1"></i> {{ item.note.content }}
+                                {% else %}
+                                    <span class="text-muted italic">No notes</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex justify-content-center gap-1">
+                                    <a href="{{ url_for('view_result', history_id=item.id) }}" class="btn btn-sm btn-outline-primary rounded-pill p-1 px-2" title="Inspect">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('download_pdf', filename=item.report_filename) }}" class="btn btn-sm btn-outline-success rounded-pill p-1 px-2" title="PDF">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </a>
+                                    <form action="{{ url_for('delete_history', history_id=item.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this session log?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill p-1 px-2" title="Delete">
+                                            <i class="fas fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <span class="text-muted small">Showing records {{ history.first }} to {{ history.last }} of {{ history.total }}</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if history.has_prev %}
+                        <li class="page-item"><a class="page-link border-soft" href="{{ url_for('history', page=history.prev_num, search=search_query, emotion=filter_emotion, model=filter_model) }}">Previous</a></li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link border-soft">Previous</span></li>
+                    {% endif %}
+                    
+                    <li class="page-item active"><span class="page-link bg-primary border-primary">{{ history.page }}</span></li>
+                    
+                    {% if history.has_next %}
+                        <li class="page-item"><a class="page-link border-soft" href="{{ url_for('history', page=history.next_num, search=search_query, emotion=filter_emotion, model=filter_model) }}">Next</a></li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link border-soft">Next</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

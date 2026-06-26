@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row g-4 mb-5 animate-fade-in">
+    <!-- Left Column: Prediction Results & Explanations -->
+    <div class="col-lg-6">
+        <!-- Diagnosis Card -->
+        <div class="glass-panel border-0 mb-4 p-4 text-center text-md-start">
+            <div class="row align-items-center">
+                <div class="col-md-7 mb-3 mb-md-0">
+                    <span class="text-secondary small fw-semibold text-uppercase tracking-wider">Detected Voice State</span>
+                    <h1 class="display-5 fw-bold my-2" style="font-family: var(--font-heading);">{{ result.emotion }}</h1>
+                    
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2 mb-2">
+                        <span class="badge-emotion emotion-{{ result.emotion|lower }}">{{ result.emotion }} State</span>
+                        <span class="text-muted small">Confidence: <strong>{{ result.confidence }}%</strong></span>
+                    </div>
+                    <div class="text-muted small"><i class="fas fa-bolt-lightning me-1"></i> Analysis Time: {{ '%.3f'|format(result.prediction_time) }}s</div>
+                </div>
+                
+                <div class="col-md-5 text-center position-relative">
+                    <div class="d-inline-block position-relative" style="width: 140px; height: 140px;">
+                        <!-- SVG Circular Progress Ring -->
+                        <svg width="140" height="140" style="transform: rotate(-90deg);">
+                            <!-- Background ring -->
+                            <circle cx="70" cy="70" r="55" fill="none" stroke="var(--bg-secondary)" stroke-width="8"></circle>
+                            <!-- Foreground ring -->
+                            <circle cx="70" cy="70" r="55" fill="none" 
+                                    stroke="var(--color-{{ result.emotion|lower }})" 
+                                    stroke-width="8" 
+                                    stroke-dasharray="345.5" 
+                                    stroke-dashoffset="{{ 345.5 - (345.5 * result.confidence / 100) }}"
+                                    stroke-linecap="round"
+                                    style="transition: stroke-dashoffset 1s ease-out; filter: drop-shadow(0 0 6px var(--color-{{ result.emotion|lower }}));">
+                            </circle>
+                        </svg>
+                        <!-- Center Label -->
+                        <div class="position-absolute start-50 top-50 translate-middle d-flex flex-column align-items-center">
+                            <span class="fw-bold text-primary" style="font-size: 1.4rem; font-family: var(--font-heading);">{{ result.confidence }}%</span>
+                            <span class="text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Confidence</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <hr class="border-soft my-4">
+            
+            <!-- Actions bar -->
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('download_pdf', filename=pdf_url) }}" class="btn btn-sm btn-premium rounded-pill px-3">
+                        <i class="fas fa-file-pdf"></i> Download PDF
+                    </a>
+                    <!-- Bookmark Form -->
+                    <form action="{{ url_for('toggle_bookmark', analysis_id=history_id) }}" method="POST">
+                        <button type="submit" class="btn btn-sm {% if is_bookmarked %}btn-accent{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+                            <i class="fas fa-bookmark me-1"></i> {% if is_bookmarked %}Bookmarked{% else %}Bookmark{% endif %}
+                        </button>
+                    </form>
+                </div>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                    <i class="fas fa-rotate-left me-1"></i> Analyze Another
+                </a>
+            </div>
+        </div>
+
+        <!-- Explainable AI (XAI) Explanation -->
+        <div class="glass-panel border-0 mb-4">
+            <h3 class="fw-bold mb-3 small text-primary" style="font-family: var(--font-heading);"><i class="fas fa-diagram-project me-2"></i>Explainable AI Analysis</h3>
+            
+            <div class="p-3 bg-secondary rounded border border-soft mb-4" style="border-left: 4px solid var(--primary) !important;">
+                <h6 class="fw-bold text-primary mb-2"><i class="fas fa-circle-nodes me-1 text-primary"></i> Decision Reasoning</h6>
+                <p class="text-secondary mb-0" style="font-size: 0.95rem; line-height: 1.6;">{{ result.xai.detailed }}</p>
+            </div>
+
+            <h6 class="fw-bold text-primary mb-3"><i class="fas fa-chart-simple me-1 text-primary"></i> Acoustic Feature Contributions</h6>
+            <div class="d-flex flex-column gap-3">
+                {% for contrib in result.xai.contributions %}
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-secondary small fw-semibold">{{ contrib.feature }}</span>
+                            <span class="text-primary small fw-bold">+{{ contrib.importance }}%</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ contrib.importance * 2 }}%"></div>
+                        </div>
+                        <div class="text-muted small mt-1" style="font-size: 0.8rem;">{{ contrib.description }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Probabilities Timeline / Top 5 -->
+        <div class="glass-panel border-0">
+            <h3 class="fw-bold mb-3 small text-primary" style="font-family: var(--font-heading);"><i class="fas fa-list-ol me-2"></i>Top 5 Predictions</h3>
+            <div class="d-flex flex-column gap-3">
+                {% for prob in result.probabilities %}
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-secondary small fw-semibold">{{ prob.emotion }}</span>
+                            <span class="text-primary small fw-bold">{{ '%.1f'|format(prob.probability) }}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar" role="progressbar" style="width: {{ prob.probability }}%; background-color: var(--color-{{ prob.emotion|lower }});"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: RAG Coaching & Notes -->
+    <div class="col-lg-6">
+        <!-- RAG Clinical Insights -->
+        <div class="glass-panel border-0 mb-4" style="border-top: 4px solid var(--accent) !important;">
+            <span class="badge-emotion emotion-calm mb-2">Retrieval Augmented Generation</span>
+            <h3 class="fw-bold mb-3" style="font-family: var(--font-heading);"><i class="fas fa-heart-pulse text-accent me-2"></i>Personalized AI Coach Guidance</h3>
+            
+            <div class="p-3 bg-secondary rounded border border-soft mb-4" style="white-space: pre-wrap; border-left: 4px solid var(--accent) !important;">
+                <p class="text-secondary mb-0" style="font-size: 0.95rem; line-height: 1.6;">{{ rag.response }}</p>
+            </div>
+
+            <h5 class="fw-bold text-primary mb-3 small"><i class="fas fa-book-open me-1 text-primary"></i> Retrieved Local Knowledge Base Source</h5>
+            <div class="d-flex flex-column gap-3">
+                {% for doc in rag.retrieved %}
+                    <div class="p-3 bg-secondary rounded border border-soft">
+                        <div class="d-flex justify-content-between mb-2">
+                            <h6 class="fw-bold text-primary small mb-0">{{ doc.title }}</h6>
+                            <span class="badge bg-primary rounded-pill small px-2 py-1" style="font-size: 0.7rem; font-family: var(--font-heading);">Similarity: {{ '%.2f'|format(doc.score * 100) }}%</span>
+                        </div>
+                        <p class="text-muted small mb-0" style="font-size: 0.85rem; line-height: 1.4;">{{ doc.content }}</p>
+                        <div class="text-muted small mt-2" style="font-size: 0.75rem;"><i class="fas fa-tag me-1"></i> Category: {{ doc.category }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Notes attach form -->
+        <div class="glass-panel border-0">
+            <h3 class="fw-bold mb-3 small text-primary" style="font-family: var(--font-heading);"><i class="fas fa-clipboard-question me-2"></i>Acoustic Log Notes</h3>
+            <p class="text-secondary small mb-3">Attach notes regarding the context of this speech session. Keep track of triggers and symptoms.</p>
+            
+            <form action="{{ url_for('update_note', analysis_id=history_id) }}" method="POST">
+                <div class="mb-3">
+                    <textarea class="form-input" name="note_content" rows="4" placeholder="Add details like: tired, stressed from exams, happy after talking to friends...">{{ note_content }}</textarea>
+                </div>
+                <button type="submit" class="btn-premium rounded-pill px-4">
+                    <i class="fas fa-save me-1"></i> Save Note
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

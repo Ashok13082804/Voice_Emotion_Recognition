@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 my-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="glass-panel border-0 shadow-lg p-4 p-md-5">
+            {% if mode == 'login' %}
+                <!-- LOGIN FORM -->
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold" style="font-family: var(--font-heading);">Welcome Back</h2>
+                    <p class="text-secondary small">Log in to check your vocal emotion metrics</p>
+                </div>
+                
+                <form action="{{ url_for('login') }}" method="POST">
+                    <div class="mb-3">
+                        <label for="email" class="form-label text-primary fw-semibold small">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 border-soft"><i class="fas fa-envelope text-muted"></i></span>
+                            <input type="email" class="form-control form-input border-start-0 ps-0" id="email" name="email" required placeholder="name@domain.com">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <label for="password" class="form-label text-primary fw-semibold small">Password</label>
+                            <a href="{{ url_for('forgot_password') }}" class="text-decoration-none small text-primary">Forgot Password?</a>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 border-soft"><i class="fas fa-lock text-muted"></i></span>
+                            <input type="password" class="form-control form-input border-start-0 ps-0" id="password" name="password" required placeholder="Enter password">
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-4">
+                        <input type="checkbox" class="form-check-input" id="remember" name="remember" value="true">
+                        <label class="form-check-label text-secondary small" for="remember">Remember me on this machine</label>
+                    </div>
+                    
+                    <button type="submit" class="btn-premium w-100 rounded-pill py-3">
+                        Log In <i class="fas fa-sign-in-alt ms-1"></i>
+                    </button>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="text-secondary small mb-0">Don't have an account? <a href="{{ url_for('register') }}" class="text-primary fw-semibold">Register here</a></p>
+                </div>
+
+            {% elif mode == 'register' %}
+                <!-- REGISTRATION FORM -->
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold" style="font-family: var(--font-heading);">Create Account</h2>
+                    <p class="text-secondary small">Set up your local offline profile</p>
+                </div>
+                
+                <form action="{{ url_for('register') }}" method="POST">
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-2">
+                            <label for="name" class="form-label text-primary fw-semibold small">Full Name</label>
+                            <input type="text" class="form-input" id="name" name="name" required placeholder="Alex Smith">
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label for="username" class="form-label text-primary fw-semibold small">Username</label>
+                            <input type="text" class="form-input" id="username" name="username" required placeholder="alexsmith">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-2">
+                        <label for="email" class="form-label text-primary fw-semibold small">Email Address</label>
+                        <input type="email" class="form-input" id="email" name="email" required placeholder="alex@domain.com">
+                    </div>
+                    
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-2">
+                            <label for="age" class="form-label text-primary fw-semibold small">Age (Optional)</label>
+                            <input type="number" class="form-input" id="age" name="age" min="1" max="120" placeholder="25">
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label for="gender" class="form-label text-primary fw-semibold small">Gender (Optional)</label>
+                            <select class="form-input" id="gender" name="gender">
+                                <option value="">Select...</option>
+                                <option value="Female">Female</option>
+                                <option value="Male">Male</option>
+                                <option value="Non-Binary">Non-Binary</option>
+                                <option value="Rather not say">Rather not say</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-2">
+                            <label for="country" class="form-label text-primary fw-semibold small">Country</label>
+                            <input type="text" class="form-input" id="country" name="country" placeholder="United States">
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label for="language" class="form-label text-primary fw-semibold small">Language</label>
+                            <input type="text" class="form-input" id="language" name="language" value="English" placeholder="English">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-2">
+                        <label for="password" class="form-label text-primary fw-semibold small">Password</label>
+                        <input type="password" class="form-input" id="password" name="password" required placeholder="Minimum 8 characters">
+                        <!-- Password Strength Bar -->
+                        <div class="progress mt-2" style="height: 6px;">
+                            <div id="strength-bar" class="progress-bar bg-danger" role="progressbar" style="width: 0%"></div>
+                        </div>
+                        <div id="strength-text" class="text-muted small mt-1">Strength: Very Weak</div>
+                    </div>
+                    
+                    <hr class="border-soft my-3">
+                    
+                    <div class="mb-2">
+                        <label for="security_question" class="form-label text-primary fw-semibold small">Security Question (For Password Reset)</label>
+                        <select class="form-input" id="security_question" name="security_question" required>
+                            <option value="What was the name of your first pet?">What was the name of your first pet?</option>
+                            <option value="In what city were you born?">In what city were you born?</option>
+                            <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                            <option value="What was your first school name?">What was your first school name?</option>
+                            <option value="What is your favorite book?">What is your favorite book?</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="security_answer" class="form-label text-primary fw-semibold small">Security Answer</label>
+                        <input type="text" class="form-input" id="security_answer" name="security_answer" required placeholder="Answer is case-insensitive">
+                    </div>
+                    
+                    <button type="submit" class="btn-premium w-100 rounded-pill py-3">
+                        Register Account <i class="fas fa-user-plus ms-1"></i>
+                    </button>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="text-secondary small mb-0">Already registered? <a href="{{ url_for('login') }}" class="text-primary fw-semibold">Log in here</a></p>
+                </div>
+
+            {% elif mode == 'forgot' %}
+                <!-- FORGOT PASSWORD FORM -->
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold" style="font-family: var(--font-heading);">Reset Password</h2>
+                    <p class="text-secondary small">Security question verification</p>
+                </div>
+                
+                {% if not question %}
+                    <!-- Step 1: Input username/email -->
+                    <form action="{{ url_for('forgot_password') }}" method="POST">
+                        <input type="hidden" name="step" value="1">
+                        <div class="mb-4">
+                            <label for="identity" class="form-label text-primary fw-semibold small">Enter Username or Email</label>
+                            <input type="text" class="form-input" id="identity" name="identity" required placeholder="alexsmith or alex@domain.com">
+                        </div>
+                        <button type="submit" class="btn-premium w-100 rounded-pill py-3">
+                            Retrieve Security Question <i class="fas fa-magnifying-glass ms-1"></i>
+                        </button>
+                    </form>
+                {% else %}
+                    <!-- Step 2: Answer question & supply new password -->
+                    <form action="{{ url_for('forgot_password') }}" method="POST">
+                        <input type="hidden" name="step" value="2">
+                        <input type="hidden" name="user_id" value="{{ user_id }}">
+                        
+                        <div class="mb-3 p-3 bg-secondary rounded text-primary small fw-semibold border-soft border">
+                            <i class="fas fa-circle-question me-1 text-primary"></i> {{ question }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="security_answer" class="form-label text-primary fw-semibold small">Your Answer</label>
+                            <input type="text" class="form-input" id="security_answer" name="security_answer" required placeholder="Type answer">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="new_password" class="form-label text-primary fw-semibold small">New Password</label>
+                            <input type="password" class="form-input" id="password" name="new_password" required placeholder="Minimum 8 characters">
+                            <!-- Password Strength Bar -->
+                            <div class="progress mt-2" style="height: 6px;">
+                                <div id="strength-bar" class="progress-bar bg-danger" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <div id="strength-text" class="text-muted small mt-1">Strength: Very Weak</div>
+                        </div>
+                        
+                        <button type="submit" class="btn-premium w-100 rounded-pill py-3">
+                            Reset Password <i class="fas fa-key ms-1"></i>
+                        </button>
+                    </form>
+                {% endif %}
+                
+                <div class="text-center mt-4">
+                    <a href="{{ url_for('login') }}" class="text-decoration-none small text-primary fw-semibold"><i class="fas fa-arrow-left me-1"></i> Back to Login</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

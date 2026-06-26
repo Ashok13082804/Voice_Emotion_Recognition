@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 my-4">
+    <div class="col-md-8 col-lg-7">
+        <div class="glass-panel border-0 p-4 p-md-5 animate-fade-in">
+            <h2 class="fw-bold mb-1" style="font-family: var(--font-heading);"><i class="fas fa-sliders-h text-primary me-2"></i>Application Settings</h2>
+            <p class="text-secondary small mb-4">Customize local application behaviors, default models, notification flags, and account security thresholds.</p>
+
+            <form action="{{ url_for('settings') }}" method="POST">
+                <!-- Theme selection -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-primary small mb-3"><i class="fas fa-paint-brush me-1 text-primary"></i> UI Aesthetics</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="theme_select" class="form-label text-secondary small fw-semibold">Default Visual Theme</label>
+                            <select class="form-input" id="theme_select" name="theme">
+                                <option value="light">Premium Light Theme</option>
+                                <option value="dark">Sleek Dark Theme</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="font_select" class="form-label text-secondary small fw-semibold">Typography Scale</label>
+                            <select class="form-input" id="font_select" name="font_size">
+                                <option value="normal">Standard (Jakarta Sans / Outfit)</option>
+                                <option value="large">Large Accessibility Assist</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-soft my-4">
+
+                <!-- Hardware/Capture parameters -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-primary small mb-3"><i class="fas fa-sliders me-1 text-primary"></i> Microphone & Preprocessing Configuration</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="rec_quality" class="form-label text-secondary small fw-semibold">Target Sample Rate</label>
+                            <select class="form-input" id="rec_quality" name="rec_quality">
+                                <option value="16000">16,000 Hz (Standard Speech Recognition)</option>
+                                <option value="22050">22,050 Hz (Speech Processing High Definition)</option>
+                                <option value="44100">44,100 Hz (Raw Audio)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="noise_thresh" class="form-label text-secondary small fw-semibold">VAD Trim Noise Threshold (dB)</label>
+                            <select class="form-input" id="noise_thresh" name="noise_thresh">
+                                <option value="25">25 dB (Standard background noise)</option>
+                                <option value="30">30 dB (Noisier environment)</option>
+                                <option value="20">20 dB (Very quiet studio room)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-soft my-4">
+
+                <!-- Model selection defaults -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-primary small mb-3"><i class="fas fa-brain me-1 text-primary"></i> Default Inference Classifier</h5>
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label for="default_model" class="form-label text-secondary small fw-semibold">Primary Classifier Model</label>
+                            <select class="form-input" id="default_model" name="default_model">
+                                <option value="Random Forest">Random Forest</option>
+                                <option value="SVM">Support Vector Machine (SVM)</option>
+                                <option value="Deep Neural Network (MLP)">Deep Neural Network (MLP)</option>
+                                <option value="CNN + LSTM Hybrid">PyTorch CNN + LSTM Hybrid</option>
+                                <option value="Transformer Speech Encoder">PyTorch Self-Attention Transformer</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-soft my-4">
+
+                <!-- Security thresholds -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-primary small mb-3"><i class="fas fa-shield-halved me-1 text-primary"></i> Account Security & Session Lockout</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-semibold">Session Timeout (minutes)</label>
+                            <input type="number" class="form-input" name="session_timeout" value="30" min="5" max="1440">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-semibold">Account Lock Attempts Threshold</label>
+                            <input type="number" class="form-input" name="lockout_attempts" value="5" min="3" max="10">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-5">
+                    <button type="submit" class="btn-premium rounded-pill px-5 py-3">
+                        Save Configuration <i class="fas fa-circle-check ms-1"></i>
+                    </button>
+                    
+                    <a href="{{ url_for('delete_account') }}" class="btn btn-outline-danger rounded-pill px-4 py-2" onclick="return confirm('DANGER: This action is irreversible. All your profile information, recordings, notes, and emotional histories will be permanently deleted from this machine. Do you wish to continue?');">
+                        <i class="fas fa-trash-can me-1"></i> Delete Account
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

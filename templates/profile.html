@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 my-4">
+    <div class="col-md-8 col-lg-7">
+        <div class="glass-panel border-0 p-4 p-md-5 animate-fade-in">
+            <div class="text-center mb-4">
+                <!-- Avatar image upload preview -->
+                <div class="position-relative d-inline-block mb-3">
+                    {% if current_user.profile_image %}
+                        <img src="{{ url_for('static', filename='uploads/' + current_user.profile_image) }}" class="rounded-circle border border-3 border-soft shadow-md" style="width:120px; height:120px; object-fit:cover;">
+                    {% else %}
+                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-muted" style="width:120px; height:120px; font-size: 4rem;">
+                            <i class="fas fa-user-circle"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <h2 class="fw-bold" style="font-family: var(--font-heading);">{{ current_user.name }}</h2>
+                <p class="text-secondary small">Member since {{ current_user.created_date.strftime('%B %d, %Y') }} | Role: <strong>{{ current_user.role }}</strong></p>
+            </div>
+
+            <form action="{{ url_for('profile') }}" method="POST" enctype="multipart/form-data">
+                <h5 class="fw-bold text-primary small mb-3"><i class="fas fa-id-card me-1 text-primary"></i> Demographic Details</h5>
+                
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="name" class="form-label text-secondary small fw-semibold">Full Name</label>
+                        <input type="text" class="form-input" id="name" name="name" value="{{ current_user.name }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="age" class="form-label text-secondary small fw-semibold">Age</label>
+                        <input type="number" class="form-input" id="age" name="age" value="{{ current_user.age or '' }}" min="1" max="120">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="gender" class="form-label text-secondary small fw-semibold">Gender</label>
+                        <select class="form-input" id="gender" name="gender">
+                            <option value="" {% if not current_user.gender %}selected{% endif %}>Select...</option>
+                            <option value="Female" {% if current_user.gender == 'Female' %}selected{% endif %}>Female</option>
+                            <option value="Male" {% if current_user.gender == 'Male' %}selected{% endif %}>Male</option>
+                            <option value="Non-Binary" {% if current_user.gender == 'Non-Binary' %}selected{% endif %}>Non-Binary</option>
+                            <option value="Rather not say" {% if current_user.gender == 'Rather not say' %}selected{% endif %}>Rather not say</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="country" class="form-label text-secondary small fw-semibold">Country</label>
+                        <input type="text" class="form-input" id="country" name="country" value="{{ current_user.country or '' }}">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="language" class="form-label text-secondary small fw-semibold">Preferred Language</label>
+                        <input type="text" class="form-input" id="language" name="language" value="{{ current_user.language or 'English' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="profile_pic" class="form-label text-secondary small fw-semibold">Profile Photo Upload</label>
+                        <input type="file" class="form-control form-input" id="profile_pic" name="profile_pic" accept=".png,.jpg,.jpeg">
+                    </div>
+                </div>
+
+                <hr class="border-soft my-4">
+
+                <h5 class="fw-bold text-primary small mb-3"><i class="fas fa-lock me-1 text-primary"></i> Authentication & Security</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="new_password" class="form-label text-secondary small fw-semibold">New Password (Leave blank to keep current)</label>
+                        <input type="password" class="form-input" id="new_password" name="new_password" placeholder="Min 8 characters">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="security_question" class="form-label text-secondary small fw-semibold">Security Question</label>
+                        <select class="form-input" id="security_question" name="security_question">
+                            <option value="What was the name of your first pet?" {% if current_user.security_question == 'What was the name of your first pet?' %}selected{% endif %}>What was the name of your first pet?</option>
+                            <option value="In what city were you born?" {% if current_user.security_question == 'In what city were you born?' %}selected{% endif %}>In what city were you born?</option>
+                            <option value="What is your mother\'s maiden name?" {% if current_user.security_question == 'What is your mother\'s maiden name?' %}selected{% endif %}>What is your mother's maiden name?</option>
+                            <option value="What was your first school name?" {% if current_user.security_question == 'What was your first school name?' %}selected{% endif %}>What was your first school name?</option>
+                            <option value="What is your favorite book?" {% if current_user.security_question == 'What is your favorite book?' %}selected{% endif %}>What is your favorite book?</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 offset-md-6">
+                        <label for="security_answer" class="form-label text-secondary small fw-semibold">Security Answer</label>
+                        <input type="text" class="form-input" id="security_answer" name="security_answer" placeholder="Leave blank to keep current">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-premium rounded-pill px-5 py-3 w-100 mt-2">
+                    Update Profile Details <i class="fas fa-circle-check ms-1"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
